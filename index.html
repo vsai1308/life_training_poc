@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Life Insurance Training Demo (Simple)</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 24px; max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 8px; }
+    .sub { color: #444; margin: 0 0 18px; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 16px; }
+    .question { font-size: 18px; margin: 0 0 12px; }
+    .story { color: #333; margin: 0 0 14px; line-height: 1.5; }
+    .options { display: flex; gap: 10px; flex-wrap: wrap; }
+    button {
+      padding: 10px 12px; border: 1px solid #888; background: #f7f7f7;
+      border-radius: 8px; cursor: pointer;
+    }
+    button:hover { background: #efefef; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .feedback {
+      margin-top: 14px; padding: 12px; border-radius: 8px; display: none;
+      border: 1px solid #ddd; background: #fafafa; line-height: 1.5;
+    }
+    .good { border-color: #2e7d32; background: #e8f5e9; }
+    .bad { border-color: #c62828; background: #ffebee; }
+    .nextRow { margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    #nextBtn { display: none; }
+    .tiny { color: #666; font-size: 12px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>You are a Life Insurance Advisor</h1>
+  <p class="sub">Simple role-play demo: choose an option → see right/wrong + reason → Next appears.</p>
+
+  <div class="card">
+    <p class="story" id="story"></p>
+    <p class="question" id="question"></p>
+
+    <div class="options" id="options"></div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="nextRow">
+      <button id="nextBtn" onclick="goNext()">Next ▶</button>
+
+      <!-- NEW: two restart options -->
+      <button id="restartStageBtn" onclick="restartStage()">Restart this stage ↺</button>
+      <button id="restartAllBtn" onclick="restartAll()">Restart from stage 1 ⟲</button>
+    </div>
+
+    <div class="tiny" id="progress"></div>
+  </div>
+
+  <script>
+    const scenes = [
+      {
+        story:
+          "Client Amit Verma (35 yrs) has a home loan and family. He says: “My friend recently passed away. I am worried about my family.”",
+        question: "What will you do first?",
+        options: [
+          {
+            text: "Suggest ₹1 Cr Term",
+            correct: false,
+            reason:
+              "❌ Wrong. You recommended without understanding need. Client feels pushed. " +
+              "👉 Learn: Always do need analysis before suggesting any cover."
+          },
+          {
+            text: "Understand liabilities",
+            correct: true,
+            reason:
+              "✅ Right. You first understand loan, expenses, goals, and existing cover. " +
+              "👉 Learn: Life insurance is NEED-based, not product-based."
+          },
+          {
+            text: "Suggest ULIP",
+            correct: false,
+            reason:
+              "❌ Wrong. Investment-first is risky when protection gap exists. " +
+              "👉 Learn: Protection comes before investment."
+          }
+        ]
+      },
+      {
+        story:
+          "You learn: Home loan ₹40L, monthly expense ₹50k, child education goal ₹25L, income ₹12L p.a. Amit asks: “How much cover do I need?”",
+        question: "Which cover is most appropriate?",
+        options: [
+          {
+            text: "₹50L cover",
+            correct: false,
+            reason:
+              "❌ Wrong. This can underinsure the family and may not cover loan + goals + income replacement. " +
+              "👉 Learn: Underinsurance is a common mistake."
+          },
+          {
+            text: "₹1 Cr cover",
+            correct: false,
+            reason:
+              "⚠️ Not best. Better than ₹50L, but may still be insufficient for long-term income replacement + goals. " +
+              "👉 Learn: Don’t guess round numbers—calculate."
+          },
+          {
+            text: "₹2 Cr cover",
+            correct: true,
+            reason:
+              "✅ Right. Approx 10–15× income + liabilities + goals points towards ~₹2Cr. " +
+              "👉 Learn: Use simple HLV thumb rules."
+          }
+        ]
+      },
+      {
+        story:
+          "You quote a term premium (illustrative) for ₹2Cr: ₹18,000/year. Amit says: “Seems costly.”",
+        question: "How will you handle the objection?",
+        options: [
+          {
+            text: "Reduce cover to ₹1Cr",
+            correct: false,
+            reason:
+              "❌ Wrong. Reducing cover can break the plan and leave the family exposed. " +
+              "👉 Learn: Solve affordability without compromising need."
+          },
+          {
+            text: "Explain ₹/day value",
+            correct: true,
+            reason:
+              "✅ Right. Reframe: “₹18,000/year is ~₹50/day—less than a snack, but protects your family.” " +
+              "👉 Learn: Value framing builds trust."
+          },
+          {
+            text: "Push hard to buy",
+            correct: false,
+            reason:
+              "❌ Wrong. Pressure reduces trust. Life insurance is a trust product. " +
+              "👉 Learn: Be consultative, not aggressive."
+          }
+        ]
+      },
+      {
+        story:
+          "Amit says: “I also want savings for my child.” You need to position protection + goal planning correctly.",
+        question: "What is the best recommendation?",
+        options: [
+          {
+            text: "Term only",
+            correct: false,
+            reason:
+              "⚠️ Not best. Term is mandatory, but you also need to address the child goal. " +
+              "👉 Learn: Complete planning = protection + goals."
+          },
+          {
+            text: "Only savings plan",
+            correct: false,
+            reason:
+              "❌ Wrong. Skipping term is risky—if income stops, savings plan alone may fail. " +
+              "👉 Learn: Protection comes first."
+          },
+          {
+            text: "Combination approach",
+            correct: true,
+            reason:
+              "✅ Right. Term for protection + a goal plan (ULIP/guaranteed based on risk) for child education. " +
+              "👉 Learn: Sequence matters—protect first, then build wealth."
+          }
+        ]
+      },
+      {
+        story:
+          "✅ Outcome: Amit buys ₹2Cr term + a child goal plan. You win trust, better persistency, and long-term renewal income.",
+        question: "Module complete 🎉",
+        options: [
+          {
+            text: "Finish",
+            correct: true,
+            reason:
+              "🎉 Great job. You became 20% better Life Insurance Advisor by completing this module."
+          }
+        ],
+        isLast: true
+      }
+    ];
+
+    let idx = 0;
+    let answered = false;
+
+    const storyEl = document.getElementById("story");
+    const qEl = document.getElementById("question");
+    const optionsEl = document.getElementById("options");
+    const feedbackEl = document.getElementById("feedback");
+    const nextBtn = document.getElementById("nextBtn");
+    const progressEl = document.getElementById("progress");
+
+    function renderScene() {
+      answered = false;
+      const s = scenes[idx];
+
+      storyEl.textContent = s.story;
+      qEl.textContent = s.question;
+
+      feedbackEl.style.display = "none";
+      feedbackEl.className = "feedback";
+      feedbackEl.innerHTML = "";
+
+      nextBtn.style.display = "none";
+      nextBtn.disabled = true;
+
+      optionsEl.innerHTML = "";
+      s.options.forEach((opt) => {
+        const b = document.createElement("button");
+        b.textContent = opt.text;
+        b.onclick = () => choose(opt);
+        optionsEl.appendChild(b);
+      });
+
+      progressEl.textContent = `Scene ${idx + 1} of ${scenes.length}`;
+    }
+
+    function choose(opt) {
+      if (answered) return;
+      answered = true;
+
+      // Disable all options
+      [...optionsEl.querySelectorAll("button")].forEach(btn => btn.disabled = true);
+
+      // Show feedback
+      feedbackEl.style.display = "block";
+      feedbackEl.className = "feedback " + (opt.correct ? "good" : "bad");
+      feedbackEl.innerHTML = opt.reason;
+
+      // Show next (unless last scene)
+      const isLast = scenes[idx].isLast === true;
+      if (!isLast) {
+        nextBtn.style.display = "inline-block";
+        nextBtn.disabled = false;
+      } else {
+        nextBtn.style.display = "none";
+      }
+    }
+
+    // NEW: Restart only this stage (same idx)
+    function restartStage() {
+      renderScene();
+    }
+
+    // NEW: Restart from stage 1
+    function restartAll() {
+      idx = 0;
+      renderScene();
+    }
+
+    function goNext() {
+      if (idx < scenes.length - 1) {
+        idx++;
+        renderScene();
+      }
+    }
+
+    renderScene();
+  </script>
+</body>
+</html>
